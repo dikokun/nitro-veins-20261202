@@ -38,8 +38,8 @@ NV.AI = {
       if (r.stun > 0) target = 0;
       else if (r.slow > 0) target *= 0.3;
       if (race.fx.tornado > 0 && Math.abs(gap) < 3200) target *= 0.5;
-      const rate = target > r.speed ? C.ACCEL * 0.82 : -C.BRAKE * 1.4;
-      r.speed = Math.max(0, r.speed + rate * dt * (r.spin > 0 ? 0.4 : 1));
+      const rate = target > r.speed ? C.ACCEL * 0.82 : C.BRAKE * 1.4;
+      r.speed = Math.max(0, Math.min(C.MAX_SPEED * 1.05, r.speed + rate * dt * (r.spin > 0 ? 0.4 : 1)));
       r.total += r.speed * dt;
       r.z = NV.wrapZ(track, r.total);
       // Steering: hold a lane, lean out of curves, dodge the player.

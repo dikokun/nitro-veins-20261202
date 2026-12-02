@@ -101,6 +101,7 @@ NV.stepPlayer = function (race, dt, input) {
   const seg = NV.findSegment(track, race.pos);
   const speedPct = race.speed / C.MAX_SPEED;
   const startPos = race.pos;
+  const startTotal = race.total;
 
   if (race.countdown > 0) {
     race.countdown -= dt;
@@ -221,13 +222,24 @@ NV.stepPlayer = function (race, dt, input) {
   } else { race.corkBank = 0; race.corkDone = false; }
 
   // Pickups: drive through a capsule to collect (only with empty hands).
-  for (const pk of seg.pickups) {
-    if (!pk.taken && !race.held && Math.abs(race.x - pk.off) < 0.42 && !race.air) {
-      pk.taken = true;
-      race.held = pk.type;
-      race.meter = Math.min(race.f.meterMax, race.meter + 8);
-      NV.Ann.say("GOT " + NV.POWERUPS[pk.type].name + "!", "cool");
-      NV.Audio.sfx("pickup");
+  // Every segment crossed this step is tested: at full speed a slow frame
+  // jumps two or three segments, and the capsule must still count.
+  if (!race.held && !race.air) {
+    const nSeg = track.segments.length;
+    const startIdx = Math.floor(startPos / C.SEG_LEN);
+    const crossed = Math.floor((race.total - startTotal) / C.SEG_LEN) + 1;
+    for (let k = 0; k <= crossed && !race.held; k++) {
+      const s = track.segments[(((startIdx + k) % nSeg) + nSeg) % nSeg];
+      for (const pk of s.pickups) {
+        if (!pk.taken && Math.abs(race.x - pk.off) < 0.42) {
+          pk.taken = true;
+          race.held = pk.type;
+          race.meter = Math.min(race.f.meterMax, race.meter + 8);
+          NV.Ann.say("GOT " + NV.POWERUPS[pk.type].name + "!", "cool");
+          NV.Audio.sfx("pickup");
+          break;
+        }
+      }
     }
   }
   // Respawn capsules a lap later.
