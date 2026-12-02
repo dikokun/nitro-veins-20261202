@@ -250,7 +250,7 @@ NV.Render = {
         const rx = s1.x + s1.scale * r.x * C.ROAD_W * C.W / 2;
         const rw = 430 * s1.scale * C.W / 2;
         NV.drawCar(ctx, rx, Math.min(s1.y, seg.clip), rw, r.body, "#101623", {
-          spin: r.spin > 0 ? r.spin : 0, ghost: r.stun > 0,
+          spin: r.spin > 0 ? r.spin : 0, ghost: r.stun > 0, num: r.idx + 1,
         });
         if (r.stun > 0) NV.FX.emit(rx, s1.y - rw * 0.6, 1, "#FFD600", 60, 30);
         // Name tag on near rivals.
@@ -302,6 +302,7 @@ NV.Render = {
       roll: race.air ? Math.sin(race.rotZ) * 0.85 : (race.corkBank || 0) * 0.7 + steerLean * 1.4,
       squash: squash,
       spin: race.spin > 0 ? race.spin : 0,
+      num: NV.G.carIdx + 1,
     });
     if (race.pulseT > 0) {
       race.pulseT -= dt;

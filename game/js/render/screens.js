@@ -72,7 +72,7 @@ NV.Screens = {
         ctx.strokeStyle = P.cyan; ctx.lineWidth = 3;
         ctx.strokeRect(cx - 140, 170, 280, 240);
       }
-      NV.drawCar(ctx, cx, 356, sel ? 250 : 190, c.body, c.trim, {});
+      NV.drawCar(ctx, cx, 356, sel ? 250 : 190, c.body, c.trim, { num: i + 1 });
       ctx.font = "800 " + (sel ? 30 : 23) + "px system-ui, sans-serif";
       ctx.fillStyle = sel ? P.gold : "#8FA3C8";
       ctx.fillText(c.name, cx, 448);
