@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NITRO VEINS — stunt cup racing</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #06090F; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  canvas { width: min(100vw, 177.78vh); height: auto; aspect-ratio: 16 / 9; display: block; background: #0A0F1A; }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720"></canvas>
+<script src="js/config/palette.js"></script>
+<script src="js/config/constants.js"></script>
+<script src="js/config/cars.js"></script>
+<script src="js/config/powerups.js"></script>
+<script src="js/config/tracks.js"></script>
+<script src="js/core/states.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/boost.js"></script>
+<script src="js/core/stunt.js"></script>
+<script src="js/core/ai.js"></script>
+<script src="js/core/physics.js"></script>
+<script src="js/ui/announcer.js"></script>
+<script src="js/input/keyboard.js"></script>
+<script src="js/audio/synth.js"></script>
+<script src="js/render/car.js"></script>
+<script src="js/render/effects.js"></script>
+<script src="js/render/road.js"></script>
+<script src="js/render/hud.js"></script>
+<script src="js/render/screens.js"></script>
+<script src="js/scenes/menu.js"></script>
+<script src="js/scenes/carselect.js"></script>
+<script src="js/scenes/race.js"></script>
+<script src="js/scenes/raceend.js"></script>
+<script src="js/scenes/gameover.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

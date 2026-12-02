@@ -1,0 +1,6 @@
+{
+  "1-cover": "?shot=cover&seed=1",
+  "2-rush": "?shot=rush&seed=1",
+  "3-standings": "?shot=standings&seed=1",
+  "4-gameover": "?shot=gameover&seed=1"
+}
