@@ -33,7 +33,7 @@ NV.newRace = function (trackIdx, carIdx) {
     held: null,             // power-up id in hand
     fx: { nitro: 0, tornado: 0 },   // timed self effects
     hazards: [],            // oil slicks on the road {z, x, ttl}
-    loopDone: false, corkDone: false, cutDone: false,
+    loopDone: false, corkDone: false, cutLap: 0,
     camRoll: 0,             // loop-de-loop camera roll, radians
     shake: 0,
     msg: "",                // big center announce (countdown, GO, FINAL LAP)
@@ -75,8 +75,8 @@ NV.firePowerup = function (race) {
       const d = r.total - race.total;
       if (d > 0 && d < bestD) { best = r; bestD = d; }
     }
-    if (best && bestD < 26000) { best.stun = 1.5; best.spin = 1.5; NV.FX.boom(best); NV.Ann.say("BOMB AWAY! " + best.name + " SPINS!", "hot"); }
-    NV.Audio.sfx("boom");
+    if (best && bestD < 26000) { best.stun = 1.5; best.spin = 1.5; NV.FX.boom(best); NV.Ann.say("BOMB AWAY! " + best.name + " SPINS!", "hot"); NV.Audio.sfx("boom"); }
+    else NV.Ann.say("BOMB FIZZLES — NO TARGET AHEAD!", "hot");
   }
   if (id === "tornado") { race.fx.tornado = P.secs; NV.Audio.sfx("tornado"); NV.Ann.say("TORNADO OUT!", "cool"); }
   if (id === "freeze") {
@@ -118,11 +118,22 @@ NV.stepPlayer = function (race, dt, input) {
   if (race.shake > 0) race.shake -= dt * 2;
 
   // Steering: on the ground it moves the car; in the air it rotates it.
+  // With no stunt input on an axis, that axis gently levels itself toward
+  // the nearest full turn — holding the gas never wrecks a landing.
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const pitch = (input.down ? 1 : 0) - (input.up ? 1 : 0);
   if (race.air) {
-    race.rotZ += steer * 3.4 * dt;
-    race.rotX += pitch * 3.0 * dt;
+    const TAU = Math.PI * 2;
+    if (steer !== 0) race.rotZ += steer * 4.4 * dt;
+    else {
+      const d = Math.round(race.rotZ / TAU) * TAU - race.rotZ;
+      race.rotZ += Math.max(-1.4 * dt, Math.min(1.4 * dt, d));
+    }
+    if (pitch !== 0) race.rotX += pitch * 4.0 * dt;
+    else {
+      const d = Math.round(race.rotX / TAU) * TAU - race.rotX;
+      race.rotX += Math.max(-1.4 * dt, Math.min(1.4 * dt, d));
+    }
     race.airTime += dt;
   } else {
     race.x += steer * dt * 2.1 * speedPct * race.f.steer * (race.spin > 0 ? 0.25 : 1);
@@ -133,8 +144,8 @@ NV.stepPlayer = function (race, dt, input) {
   if (!race.air && race.spin <= 0) {
     const drag = seg.curve * speedPct * C.CENTRIFUGAL * (2.05 - race.f.gripF);
     race.x -= drag * dt * (onCut ? 0 : 1);
-    if (onCut && !race.cutDone) {
-      race.cutDone = true;
+    if (onCut && race.cutLap !== race.lap) {
+      race.cutLap = race.lap;
       race.meter = Math.min(race.f.meterMax, race.meter + 18);
       NV.Ann.say("SHORTCUT! THE CROWD GOES WILD!", "cool");
       NV.Audio.sfx("pickup");
@@ -164,13 +175,23 @@ NV.stepPlayer = function (race, dt, input) {
   const groundY = roadYAt(track, race.pos);
   if (!race.air && seg.feature === "ramp" && race.speed > C.MAX_SPEED * 0.42) {
     race.air = true; race.airTime = 0; race.rotX = 0; race.rotZ = 0;
-    race.vy = 1500 + race.speed * 0.055;
+    race.vy = 1700 + race.speed * 0.06;
     race.y = groundY;
     NV.Audio.sfx("launch");
   }
   if (race.air) {
     race.vy -= C.GRAVITY * dt;
     race.y += race.vy * dt;
+    // Landing assist: in the last stretch of the fall the car snaps toward
+    // the nearest full turn, so a rotation either completes or flattens —
+    // it takes a deliberately late stunt to land sideways.
+    if (race.vy < 0 && race.y - groundY < 1600) {
+      const TAU = Math.PI * 2, snap = 9 * dt;
+      for (const axis of ["rotX", "rotZ"]) {
+        const d = Math.round(race[axis] / TAU) * TAU - race[axis];
+        race[axis] += Math.max(-snap, Math.min(snap, d));
+      }
+    }
     if (race.y <= groundY && race.vy < 0) {
       race.y = groundY; race.air = false;
       NV.Stunt.land(race);
@@ -181,9 +202,7 @@ NV.stepPlayer = function (race, dt, input) {
 
   // Loop-de-loop zone: the camera rolls once per pass, tricks pay out.
   if (seg.feature === "loop") {
-    const segIdx = seg.index;
-    const zoneStart = segIdx - (segIdx % 40);
-    const p = ((segIdx - zoneStart) % 40) / 40;
+    const p = seg.zoneP || 0;
     race.camRoll = p * Math.PI * 2;
     if (!race.loopDone && p > 0.85) {
       race.loopDone = true;
@@ -194,13 +213,12 @@ NV.stepPlayer = function (race, dt, input) {
   }
   // Corkscrew zone: bank the car hard; a clean pass pays a trick.
   if (seg.feature === "cork") {
-    race.corkBank = Math.sin((seg.index % 35) / 35 * Math.PI) * 0.5;
-    if (!race.corkDone && (seg.index % 35) > 30) {
+    race.corkBank = Math.sin((seg.zoneP || 0) * Math.PI) * 0.5;
+    if (!race.corkDone && (seg.zoneP || 0) > 0.85) {
       race.corkDone = true;
       NV.Stunt.award(race, "CORKSCREW", 190);
     }
   } else { race.corkBank = 0; race.corkDone = false; }
-  if (seg.feature !== "cutL" && seg.feature !== "cutR") race.cutDone = race.cutDone && onCut;
 
   // Pickups: drive through a capsule to collect (only with empty hands).
   for (const pk of seg.pickups) {
@@ -230,9 +248,9 @@ NV.stepPlayer = function (race, dt, input) {
   }
   race.hazards = race.hazards.filter(h => h.ttl > 0);
 
-  // Rival collisions: a bump trades paint and speed.
+  // Rival collisions: a bump trades paint and speed (never mid-flight).
   for (const r of race.rivals) {
-    if (Math.abs(r.total - race.total) < 420 && overlap(race.x, 0.42, r.x, 0.42)) {
+    if (!race.air && Math.abs(r.total - race.total) < 420 && overlap(race.x, 0.42, r.x, 0.42)) {
       if (race.fx.tornado > 0) { r.stun = Math.max(r.stun, 0.8); r.spin = 0.8; }
       else if (race.spin <= 0) {
         race.speed = Math.min(race.speed, r.speed * 0.92);
@@ -242,6 +260,11 @@ NV.stepPlayer = function (race, dt, input) {
       }
     }
   }
+
+  // The world ends at the scenery: soft wall, then a hard clamp.
+  if (race.x > 1.9) race.x -= (race.x - 1.9) * Math.min(1, dt * 2.2);
+  if (race.x < -1.9) race.x -= (race.x + 1.9) * Math.min(1, dt * 2.2);
+  race.x = Math.max(-2.6, Math.min(2.6, race.x));
 
   // Lap + finish bookkeeping.
   const lapNow = Math.floor(race.total / track.length) + 1;

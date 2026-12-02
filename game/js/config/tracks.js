@@ -80,6 +80,16 @@ function buildTrack(def, seed) {
     const s = segs[i], next = segs[(i + 1) % segs.length];
     if (s.feature === "ramp" && next.feature !== "ramp") s.lip = true;
   }
+  // Zone progress: each feature segment learns its 0..1 place inside its run,
+  // so loop rolls and corkscrew banking phase to the run, not the raw index.
+  for (let i = 0; i < segs.length;) {
+    const f = segs[i].feature;
+    if (!f) { i++; continue; }
+    let j = i;
+    while (j < segs.length && segs[j].feature === f) j++;
+    for (let k = i; k < j; k++) segs[k].zoneP = (k - i) / (j - i);
+    i = j;
+  }
   return { name: def.name, sub: def.sub, segments: segs, length: segs.length * NV.C.SEG_LEN, pal: def.scenery };
 }
 

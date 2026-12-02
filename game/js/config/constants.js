@@ -18,7 +18,7 @@ NV.C = {
   OFFROAD_DECEL: -200 * 62 / 1.4,
   OFFROAD_LIMIT: 200 * 62 / 4.5,
   CENTRIFUGAL: 0.31,
-  GRAVITY: 5200,         // airborne fall, world units / s^2
+  GRAVITY: 3000,         // airborne fall, world units / s^2 (floaty on purpose)
   DT: 1 / 60,
   TOTAL_CARS: 8,
   LAPS: 3,

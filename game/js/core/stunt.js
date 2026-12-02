@@ -19,7 +19,7 @@ NV.Stunt = {
     const errZ = Math.abs(race.rotZ - rolls * TAU);
     const air = race.airTime;
     race.rotX = 0; race.rotZ = 0;
-    if (errX + errZ > 1.15 && (Math.abs(flips) + Math.abs(rolls)) >= 0) {
+    if (errX + errZ > 1.5 && (Math.abs(flips) + Math.abs(rolls)) >= 0) {
       // Came down sideways: wreck.
       if (air > 0.45) {
         race.spin = 1.15; race.speed *= 0.42; race.shake = 1;

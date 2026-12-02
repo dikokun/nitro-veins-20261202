@@ -196,7 +196,7 @@ NV.Render = {
       if (seg.p2.screen.y >= seg.clip && seg.p1.camera.z <= C.CAM_DEPTH) { /* still may hold sprites above clip */ }
       const s1 = seg.p1.screen;
       // Loop gate: one big ring where the loop zone begins.
-      if (seg.feature === "loop" && seg.index % 40 === 0 && s1.w > 4) {
+      if (seg.feature === "loop" && seg.zoneP === 0 && s1.w > 4) {
         ctx.strokeStyle = pal.accent;
         ctx.lineWidth = Math.max(2, s1.w * 0.09);
         ctx.beginPath();
