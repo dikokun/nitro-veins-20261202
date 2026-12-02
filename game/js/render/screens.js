@@ -10,6 +10,18 @@ function panel(ctx, x, y, w, h) {
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, w, h);
 }
+// Word-wrap into lines of at most maxW pixels, drawn from (x, y) downward.
+function wrapLines(ctx, text, x, y, maxW, lh) {
+  const words = text.split(" ");
+  let line = "", yy = y;
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (line && ctx.measureText(t).width > maxW) { ctx.fillText(line, x, yy); yy += lh; line = w; }
+    else line = t;
+  }
+  if (line) ctx.fillText(line, x, yy);
+}
+
 function statBar(ctx, x, y, w, label, v, color) {
   ctx.font = "700 15px system-ui, sans-serif";
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
@@ -80,14 +92,14 @@ NV.Screens = {
     // Chosen car's stats + blurb.
     panel(ctx, 290, 492, 700, 128);
     ctx.textAlign = "left";
-    statBar(ctx, 330, 512, 380, "SPEED", car.speed, P.cyan);
-    statBar(ctx, 330, 544, 380, "GRIP", car.grip, P.toxic);
-    statBar(ctx, 330, 576, 380, "BOOST", car.boost, P.magenta);
+    statBar(ctx, 330, 512, 300, "SPEED", car.speed, P.cyan);
+    statBar(ctx, 330, 544, 300, "GRIP", car.grip, P.toxic);
+    statBar(ctx, 330, 576, 300, "BOOST", car.boost, P.magenta);
     ctx.font = "600 18px system-ui, sans-serif";
     ctx.fillStyle = "#C7D3EC";
-    ctx.fillText(car.blurb, 742, 530);
-    ctx.fillText("7 rivals are already", 742, 560);
-    ctx.fillText("talking trash.", 742, 586);
+    wrapLines(ctx, car.blurb, 730, 524, 240, 26);
+    ctx.fillStyle = "#8FA3C8";
+    wrapLines(ctx, "7 rivals are already talking trash.", 730, 582, 240, 24);
     ctx.textAlign = "center";
     ctx.font = "800 22px system-ui, sans-serif";
     ctx.fillStyle = P.white;

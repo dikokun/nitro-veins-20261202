@@ -204,10 +204,11 @@ NV.Render = {
         ctx.stroke();
       }
       for (const sp of seg.sprites) {
+        if (n < 2) continue; // at the camera plane a sprite's scale explodes
         const sx = s1.x + s1.scale * sp.side * sp.off * C.ROAD_W * C.W / 2;
-        const sw = s1.scale * 2600 * C.W / 2 * 0.32;
+        const sw = Math.min(150, s1.scale * 1050 * C.W / 2 * 0.32);
         if (sw <= 3) continue;
-        if (sp.type === "arch" && s1.w > 10) {
+        if (sp.type === "arch" && s1.w > 10 && s1.w <= 560) {
           // A gate spanning the road: two pillars and a lit beam.
           const gy = Math.min(s1.y, seg.clip), gh = s1.w * 1.05, gw = Math.max(3, s1.w * 0.09);
           ctx.fillStyle = "#141C2E";
@@ -220,7 +221,7 @@ NV.Render = {
         }
       }
       const hz = hazardSeg.get(n);
-      if (hz && s1.w > 6) {
+      if (hz && n >= 2 && s1.w > 6) {
         const hx = s1.x + s1.scale * hz.x * C.ROAD_W * C.W / 2;
         ctx.fillStyle = "rgba(24,16,40,0.85)";
         ctx.beginPath(); ctx.ellipse(hx, s1.y, s1.w * 0.34, s1.w * 0.07, 0, 0, Math.PI * 2); ctx.fill();
@@ -228,10 +229,10 @@ NV.Render = {
         ctx.beginPath(); ctx.ellipse(hx, s1.y, s1.w * 0.2, s1.w * 0.04, 0, 0, Math.PI * 2); ctx.fill();
       }
       for (const pk of seg.pickups) {
-        if (pk.taken || s1.w < 6) continue;
+        if (pk.taken || n < 2 || s1.w < 6) continue;
         const px = s1.x + s1.scale * pk.off * C.ROAD_W * C.W / 2;
         const bob = Math.sin(NV.G.t * 4 + seg.index) * s1.w * 0.05;
-        const pw = s1.w * 0.3, pu = NV.POWERUPS[pk.type];
+        const pw = Math.min(150, s1.w * 0.3), pu = NV.POWERUPS[pk.type];
         ctx.fillStyle = pu.color;
         ctx.globalAlpha = 0.28;
         ctx.beginPath(); ctx.arc(px, s1.y - pw * 0.6 + bob, pw * 0.75, 0, Math.PI * 2); ctx.fill();
@@ -248,7 +249,7 @@ NV.Render = {
       const r = rivalSeg.get(n);
       if (r && s1.w > 5) {
         const rx = s1.x + s1.scale * r.x * C.ROAD_W * C.W / 2;
-        const rw = 430 * s1.scale * C.W / 2;
+        const rw = Math.min(C.W * 0.8, 430 * s1.scale * C.W / 2);
         NV.drawCar(ctx, rx, Math.min(s1.y, seg.clip), rw, r.body, "#101623", {
           spin: r.spin > 0 ? r.spin : 0, ghost: r.stun > 0, num: r.idx + 1,
         });
@@ -270,7 +271,11 @@ NV.Render = {
     const pScale = C.CAM_DEPTH / C.PLAYER_Z;
     const pw = 430 * pScale * C.W / 2;
     const groundAtPlayer = NV.roadYAt(track, race.pos);
-    const airPx = Math.max(0, (race.y - groundAtPlayer)) * pScale * C.H / 2;
+    // Clamp the on-screen climb: past a ramp lip the road can fall thousands
+    // of units, and the raw offset would throw the car off the top of the
+    // screen for the whole flight. The car stays framed; the shadow tells
+    // the true height.
+    const airPx = Math.min(C.H * 0.52, Math.max(0, (race.y - groundAtPlayer)) * pScale * C.H / 2);
     const steerLean = ((NV.Input && NV.Input.right ? 1 : 0) - (NV.Input && NV.Input.left ? 1 : 0)) * 0.05;
     const px = C.W / 2 + steerLean * 160;
     const py = C.H - 26 - airPx + (race.air ? 0 : Math.sin(NV.G.t * 31) * (race.speed / C.MAX_SPEED) * 1.6);
